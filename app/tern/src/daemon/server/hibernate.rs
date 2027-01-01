@@ -1878,17 +1878,6 @@ impl Daemon {
 			if settled {
 				self.finish_hibernate(pane);
 			} else if Instant::now() >= h.deadline {
-				// The shell can finish the command without leaving a prompt mark.
-				// Keep the checkpoint, but never type into an unproven prompt.
-				if h.shell_kept
-					&& group == p.term.child_pid()
-					&& !p.term.screen().command_running()
-					&& !p.term.screen().alt_screen()
-				{
-					h.shell_kept = false;
-					self.finish_hibernate(pane);
-					return;
-				}
 				// `chat; editor` did not return to a prompt. Do not stop the
 				// editor, suppress its output or send it the chat's input.
 				let reason = if replaced {

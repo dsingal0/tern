@@ -10155,44 +10155,6 @@ mod hibernation {
 		shell_pid
 	}
 
-	#[test]
-	fn a_completed_command_without_a_prompt_wakes_in_a_new_shell() {
-		if stencil_os::user::is_elevated() {
-			return; // OSC resume is disabled for an elevated daemon.
-		}
-		let dir = tempfile::tempdir().unwrap();
-		let (wakeup, notes) = channel().unwrap();
-		let store = Store::new(Some(dir.path().join("daemon.state")));
-		let mut daemon = Daemon::new(&dir.path().join("daemon.sock"), store, notes);
-		let _window = hello_at(&mut daemon, 1, wire::VERSION);
-		let mut spawn = shell(dir.path(), &["--norc"]);
-		spawn.program = "/bin/bash".into();
-		daemon.request(1, Request::Spawn(spawn));
-		let shell_pid = run_cat(&mut daemon, &wakeup);
-		daemon.begin_hibernate(7).unwrap();
-		run_until(&mut daemon, &wakeup, &[], |daemon, _| {
-			let term = &daemon.panes[&7].term;
-			term.foreground_pgid() == Some(shell_pid as i32) && state::at_prompt(term.screen())
-		});
-		// Model a redraw that leaves the command end but no new prompt mark.
-		let screen = daemon.panes.get_mut(&7).unwrap().term.screen_mut();
-		screen.feed(b"\r\n\x1b]133;C\x07\x1b]133;D;143\x07");
-		assert!(!state::at_prompt(screen));
-		daemon.poll_sleepers();
-		let Sleep::Hibernating(h) = &mut daemon.panes.get_mut(&7).unwrap().sleep else {
-			panic!("did not wait for a prompt");
-		};
-		h.deadline = Instant::now();
-		daemon.poll_sleepers();
-		assert!(daemon.panes[&7].frozen().unwrap().kept_shell.is_none());
-		daemon.wake(7).unwrap();
-		settle_sleep(&mut daemon, &wakeup);
-		let term = &daemon.panes[&7].term;
-		assert_ne!(term.child_pid(), Some(shell_pid));
-		let resumed = term.foreground_pgid().unwrap() as u32;
-		assert_eq!(process::name(resumed).as_deref(), Some("cat"));
-	}
-
 	/// What the job a kept shell runs while its pane sleeps comes to.
 	#[derive(Clone, Copy, Debug, PartialEq)]
 	enum KeptJob {
