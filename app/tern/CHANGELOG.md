@@ -287,7 +287,7 @@ versions (`src/changelog.rs`).
 - `/clear` did not start a new chat in Claude and Codex chats
 - A prompt typed after an agent exited is no longer lost: it waits and is sent once the agent is restarted
 - An omp chat keeps your place in the conversation when it sleeps or wakes, and text typed while it wakes no longer disappears briefly
-- A hibernated chat could be gone, leaving a bare shell prompt, or fail its first wake with "Retained shell is no longer at its prompt" and start in a new shell
+- A hibernated chat could disappear when the shell redrew its prompt or fail its first wake with "Retained shell is no longer at its prompt"
 - **Hibernate idle panes** could stop an omp helper or background job that was still working after the chat's last turn failed
 - Typing in an omp chat did nothing after a click on an empty part of the window left no control with the keyboard
 - Opening Settings › Agents or searching settings could freeze the window while the system looked up microphones and speakers
